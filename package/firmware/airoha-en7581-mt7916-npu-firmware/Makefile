@@ -18,11 +18,14 @@ define Package/airoha-en7581-mt7916-npu-firmware/description
 endef
 
 define Build/Compile
+	$(STAGING_DIR_HOST)/bin/python3 ./patch_tdma_lock.py \
+		-i ./files/en7581_MT7916_npu_rv32.bin \
+		-o $(PKG_BUILD_DIR)/en7581_MT7916_npu_rv32.bin
 endef
 
 define Package/airoha-en7581-mt7916-npu-firmware/install
 	$(INSTALL_DIR) $(1)/lib/firmware/airoha
-	$(INSTALL_DATA) ./files/en7581_MT7916_npu_rv32.bin \
+	$(INSTALL_DATA) $(PKG_BUILD_DIR)/en7581_MT7916_npu_rv32.bin \
 		$(1)/lib/firmware/airoha/en7581_MT7916_npu_rv32.bin
 	$(INSTALL_DATA) ./files/en7581_MT7916_npu_data.bin \
 		$(1)/lib/firmware/airoha/en7581_MT7916_npu_data.bin
