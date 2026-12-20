@@ -1,6 +1,12 @@
 name: Build PonWrt (pbs05 H3C HM2004-DU)
 
 on:
+  push:
+    branches: [pbs05-master]
+    paths:
+      - '.github/workflows/build-hm2004-du.yml'
+      - 'configs/**'
+      - 'target/**'
   workflow_dispatch:
     inputs:
       upload_release:
