@@ -197,11 +197,11 @@ elif [ -x /usr/sbin/restore-fiberhome-pon.sh ] && [ ! -s /etc/config/pon ] && [ 
     /usr/sbin/restore-fiberhome-pon.sh 2>/dev/null || true
 fi
 
-# 10. CPU 满频 performance (1.2GHz) 调度与轻量化内存释放
+# 10. CPU 动态调频 schedutil (500MHz~1.2GHz，待机降频降温，高负载瞬时升频)
 if [ -f /etc/config/cpufreq ]; then
     uci -q batch <<'UCIEOF'
 set cpufreq.cpufreq=settings
-set cpufreq.cpufreq.governor0='performance'
+set cpufreq.cpufreq.governor0='schedutil'
 set cpufreq.cpufreq.minfreq0='500000'
 set cpufreq.cpufreq.maxfreq0='1200000'
 set cpufreq.global=settings

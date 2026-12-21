@@ -147,9 +147,16 @@ for d in /sys/class/net/*; do
     tune_netdev "$(basename "$d")"
 done
 
-# 4. CPU performance、光猫进程 OOM 免疫及 cgroup 内存护栏
+# 4. CPU 动态调频 (schedutil，待机降频降温)、光猫进程 OOM 免疫及 cgroup 内存护栏
 for g in /sys/devices/system/cpu/cpu*/cpufreq/scaling_governor; do
-    [ -w "$g" ] && echo performance > "$g" 2>/dev/null || true
+    if [ -w "$g" ]; then
+        avail="$(cat "$(dirname "$g")/scaling_available_governors" 2>/dev/null || true)"
+        case " $avail " in
+            *" schedutil "*) echo schedutil > "$g" 2>/dev/null || true ;;
+            *" ondemand "*) echo ondemand > "$g" 2>/dev/null || true ;;
+            *) echo performance > "$g" 2>/dev/null || true ;;
+        esac
+    fi
 done
 for p in $(pgrep airoha-pond 2>/dev/null); do
     echo -1000 > "/proc/$p/oom_score_adj" 2>/dev/null || true
