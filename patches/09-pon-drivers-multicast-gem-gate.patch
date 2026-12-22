@@ -497,7 +497,7 @@ index 0ca710e..79573ca 100644
  	mutex_lock(&xpon->ploam_lock);
  	/*
  	 * Only PLOAM assigns non-default Alloc-IDs. The OMCI MIB survives
-@@ -337,15 +664,71 @@ static int airoha_xpon_apply_data_paths_locked(
+@@ -337,15 +664,73 @@ static int airoha_xpon_apply_data_paths_locked(
  	}
  	WRITE_ONCE(xpon->data_path.pending_count, 0);
  
@@ -530,7 +530,9 @@ index 0ca710e..79573ca 100644
 +
 +			if (old->multicast &&
 +			    !airoha_xpon_data_path_has_gem(next, count,
-+			                                   old->gem_id))
++			                                   old->gem_id) &&
++			    !airoha_xpon_data_path_has_unicast_gem(
++				    next, count, old->gem_id))
 +				airoha_xpon_set_gem(xpon, old->gem_id, false,
 +				                    false);
 +		}
@@ -573,7 +575,7 @@ index 0ca710e..79573ca 100644
  		flows[flow_count].tcont = next[i].tcont;
  		flows[flow_count].gem_id = next[i].gem_id;
  		flows[flow_count].vlan_id = next[i].vlan_id;
-@@ -383,8 +766,16 @@ static int airoha_xpon_apply_data_paths_locked(
+@@ -383,8 +768,16 @@ static int airoha_xpon_apply_data_paths_locked(
  		xpon->data_path.tcont = 0;
  	}
  	xpon->data_path.configured = true;
@@ -591,7 +593,7 @@ index 0ca710e..79573ca 100644
  
  out_ploam:
  	mutex_unlock(&xpon->ploam_lock);
-@@ -498,6 +889,9 @@ int airoha_xpon_clear_data_path(struct airoha_xpon *xpon)
+@@ -498,6 +891,9 @@ int airoha_xpon_clear_data_path(struct airoha_xpon *xpon)
  		xpon->data_path.gem_id = 0;
  		xpon->data_path.tcont = 0;
  		xpon->data_path.configured = false;
