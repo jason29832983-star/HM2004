@@ -255,9 +255,9 @@ index 3f84e3a..cf193f7 100644
 +			if (err) {
 +				mt7915_npu_stop(dev);
 +				return err;
-+	priv->direct = true;
 +			}
 +		}
++		priv->direct = true;
  		err = mt7915_npu_send(dev, i, WLAN_FUNC_SET_WAIT_NPU_INIT_DONE, 1, GFP_KERNEL);
  		if (err) {
  			mt7915_npu_stop(dev);

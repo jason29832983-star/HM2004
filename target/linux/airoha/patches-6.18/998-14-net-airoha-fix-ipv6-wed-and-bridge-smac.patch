@@ -123,7 +123,17 @@ Fix four IPv6 source MAC issues in airoha_ppe_foe_entry_prepare():
  		}
  	}
  	if (slave_dev)
-@@ -1434,7 +1499,8 @@
+@@ -2000,7 +2065,8 @@
+ 	err = airoha_ppe_foe_entry_prepare(ppe->eth, entry, skb->dev,
+ 					   ipv6 ? PPE_PKT_TYPE_IPV6_ROUTE_5T :
+ 					   PPE_PKT_TYPE_IPV4_HNAPT, &data,
+-					   flow->key.protocol, 0, &egress);
++					   flow->key.protocol, 0, &egress,
++					   true);
+ 	if (err)
+ 		return err;
+ 	entry->ib1 &= ~AIROHA_FOE_IB1_BIND_TTL;
+@@ -2220,7 +2286,8 @@
  
  	err = airoha_ppe_foe_entry_prepare(eth, &hwe, odev, offload_type,
  					   &data, l4proto, dsfield,
