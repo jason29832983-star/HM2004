@@ -23,6 +23,13 @@ concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
+env:
+  CCACHE_COMPILERCHECK: '%compiler% -dumpmachine; %compiler% -dumpversion'
+  CCACHE_MAXSIZE: 3G
+  CCACHE_COMPRESS: '1'
+  CCACHE_DIR: ${{ github.workspace }}/.ccache
+  BUILD_CACHE_PREFIX: ponwrt-build-hm2004
+
 jobs:
   build:
     runs-on: ubuntu-24.04
@@ -64,13 +71,29 @@ jobs:
           restore-keys: |
             ${{ runner.os }}-ponwrt-dl-
 
-      - name: Cache ccache
-        uses: actions/cache@v4
+      - name: Restore Build Cache (ccache + host/toolchain)
+        id: build-cache-restore
+        uses: actions/cache/restore@v4
         with:
-          path: .ccache
-          key: ${{ runner.os }}-ponwrt-ccache-hm2004-${{ github.sha }}
+          path: |
+            .ccache
+            staging_dir/host*
+            staging_dir/tool*
+          key: ${{ runner.os }}-${{ env.BUILD_CACHE_PREFIX }}-${{ hashFiles('configs/**', 'scripts/**', 'toolchain/**', 'tools/**') }}-${{ github.sha }}
           restore-keys: |
-            ${{ runner.os }}-ponwrt-ccache-hm2004-
+            ${{ runner.os }}-${{ env.BUILD_CACHE_PREFIX }}-${{ hashFiles('configs/**', 'scripts/**', 'toolchain/**', 'tools/**') }}-
+            ${{ runner.os }}-${{ env.BUILD_CACHE_PREFIX }}-
+
+      - name: Prepare Restored Build Cache
+        if: steps.build-cache-restore.outputs.cache-matched-key != ''
+        run: |
+          # 刷新 host/tool 工具链 stamp 时间戳，避免 make 误判已缓存工具为过期
+          find ./staging_dir -type d -name "stamp" -not -path "*target*" | while read -r DIR; do
+            find "$DIR" -type f -exec touch {} +
+          done
+          mkdir -p ./tmp
+          echo "1" > ./tmp/.build
+          echo "restored build cache: ${{ steps.build-cache-restore.outputs.cache-matched-key }}"
 
       - name: Update feeds and prepare custom packages
         run: |
@@ -111,7 +134,23 @@ jobs:
       - name: Download and compile firmware
         run: |
           make download -j"$(nproc)"
+          [ -x staging_dir/host/bin/ccache ] && staging_dir/host/bin/ccache -z || true
           make -j"$(nproc)" || make -j1 V=s
+
+      - name: Save Build Cache (ccache + host/toolchain)
+        if: success() && steps.build-cache-restore.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: |
+            .ccache
+            staging_dir/host*
+            staging_dir/tool*
+          key: ${{ runner.os }}-${{ env.BUILD_CACHE_PREFIX }}-${{ hashFiles('configs/**', 'scripts/**', 'toolchain/**', 'tools/**') }}-${{ github.sha }}
+
+      - name: Show compiler cache statistics
+        if: always()
+        run: |
+          [ -x staging_dir/host/bin/ccache ] && staging_dir/host/bin/ccache -s || true
 
       - name: Collect output files
         run: |
