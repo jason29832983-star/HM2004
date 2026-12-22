@@ -122,6 +122,13 @@ if [ -d "./feeds/pon_drivers" ] && [ -f "$TOP_DIR/patches/05-pon-drivers-xgpon-r
     ./scripts/feeds install -p pon_drivers -f || true
 fi
 
+if [ -d "./feeds/pon_drivers" ] && [ -f "$TOP_DIR/patches/09-pon-drivers-multicast-gem-gate.patch" ]; then
+    if ! grep -q "multicast_gem_rx" "./feeds/pon_drivers/airoha-xpon/src/airoha-xpon-private.h" 2>/dev/null; then
+        apply_feed_patch "feeds/pon_drivers" "$TOP_DIR/patches/09-pon-drivers-multicast-gem-gate.patch" "Hardware multicast GEM RX gate patch to pon_drivers"
+    fi
+    ./scripts/feeds install -p pon_drivers -f || true
+fi
+
 if [ -d "./feeds/pon_userspace" ] && [ -f "$TOP_DIR/patches/02-pon-userspace-loid-padding-wire-view.patch" ]; then
     apply_feed_patch "feeds/pon_userspace" "$TOP_DIR/patches/02-pon-userspace-loid-padding-wire-view.patch" "LOID padding & wire byte preview patch to pon_userspace"
     ./scripts/feeds install -p pon_userspace -f || true
