@@ -97,7 +97,7 @@ index 80d19c9..c4b06e4 100644
  out:
  	mutex_unlock(&xpon->state_lock);
 diff --git a/airoha-xpon/src/airoha-xpon-main.c b/airoha-xpon/src/airoha-xpon-main.c
-index f747be0..ff8de9c 100644
+index f747be0..11e4706 100644
 --- a/airoha-xpon/src/airoha-xpon-main.c
 +++ b/airoha-xpon/src/airoha-xpon-main.c
 @@ -251,6 +251,7 @@ static void airoha_xpon_controller_stop(void *priv)
@@ -124,8 +124,16 @@ index f747be0..ff8de9c 100644
  	xpon->lifecycle = AIROHA_XPON_STOPPED;
  	ret = airoha_xpon_mode_get_default(dev, &xpon->configured_mode);
  	if (ret)
+@@ -751,6 +755,7 @@ static void airoha_xpon_remove(struct platform_device *pdev)
+ 	/* Stop drains work and closes BEN before devm releases IRQ/MMIO. */
+ 	airoha_xpon_debugfs_remove(xpon);
+ 	airoha_xpon_netlink_unregister(xpon);
++	cancel_delayed_work_sync(&xpon->mcast_work);
+ 	airoha_eth_pon_unregister_controller(xpon->pon_netdev, xpon);
+ 	airoha_xpon_controller_stop(xpon);
+ }
 diff --git a/airoha-xpon/src/airoha-xpon-ploam.c b/airoha-xpon/src/airoha-xpon-ploam.c
-index 0ca710e..79573ca 100644
+index fbab97e..8b662d1 100644
 --- a/airoha-xpon/src/airoha-xpon-ploam.c
 +++ b/airoha-xpon/src/airoha-xpon-ploam.c
 @@ -2,14 +2,48 @@
@@ -497,7 +505,7 @@ index 0ca710e..79573ca 100644
  	mutex_lock(&xpon->ploam_lock);
  	/*
  	 * Only PLOAM assigns non-default Alloc-IDs. The OMCI MIB survives
-@@ -337,15 +664,73 @@ static int airoha_xpon_apply_data_paths_locked(
+@@ -337,15 +664,71 @@ static int airoha_xpon_apply_data_paths_locked(
  	}
  	WRITE_ONCE(xpon->data_path.pending_count, 0);
  
@@ -530,9 +538,7 @@ index 0ca710e..79573ca 100644
 +
 +			if (old->multicast &&
 +			    !airoha_xpon_data_path_has_gem(next, count,
-+			                                   old->gem_id) &&
-+			    !airoha_xpon_data_path_has_unicast_gem(
-+				    next, count, old->gem_id))
++			                                   old->gem_id))
 +				airoha_xpon_set_gem(xpon, old->gem_id, false,
 +				                    false);
 +		}
@@ -575,7 +581,7 @@ index 0ca710e..79573ca 100644
  		flows[flow_count].tcont = next[i].tcont;
  		flows[flow_count].gem_id = next[i].gem_id;
  		flows[flow_count].vlan_id = next[i].vlan_id;
-@@ -383,8 +768,16 @@ static int airoha_xpon_apply_data_paths_locked(
+@@ -383,8 +766,16 @@ static int airoha_xpon_apply_data_paths_locked(
  		xpon->data_path.tcont = 0;
  	}
  	xpon->data_path.configured = true;
@@ -593,7 +599,7 @@ index 0ca710e..79573ca 100644
  
  out_ploam:
  	mutex_unlock(&xpon->ploam_lock);
-@@ -498,6 +891,9 @@ int airoha_xpon_clear_data_path(struct airoha_xpon *xpon)
+@@ -498,6 +889,9 @@ int airoha_xpon_clear_data_path(struct airoha_xpon *xpon)
  		xpon->data_path.gem_id = 0;
  		xpon->data_path.tcont = 0;
  		xpon->data_path.configured = false;
