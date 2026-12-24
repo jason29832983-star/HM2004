@@ -149,17 +149,7 @@ if [ -f /etc/config/udpxy ]; then
     uci -q commit udpxy
 fi
 
-# 3. 抑制 Tailscale stderr 正常路由探针被误判为 err 刷屏
-if [ -f /etc/config/tailscale ]; then
-    uci -q set tailscale.settings.log_stderr='0'
-    uci -q commit tailscale
-fi
-
-# 3.1 默认停用空转的 ttyd 开机自启（保留软件包与 LuCI 入口，按需启用即可，节省 ~4MiB 常驻内存）
-if [ -x /etc/init.d/ttyd ]; then
-    /etc/init.d/ttyd disable 2>/dev/null || true
-    /etc/init.d/ttyd stop 2>/dev/null || true
-fi
+# 3. 精简版已移除 tailscale / ttyd / samba4 / wsdd2 / iperf3，无需配置其默认项
 
 # 4. 代理与网络配置目录预置、赋予统一调优与门控脚本权限并清理旧冲突脚本残留
 mkdir -p /etc/honk
@@ -179,9 +169,7 @@ fi
 uci -q set system.@system[0].zram_comp_algo='lzo-rle'
 uci -q commit system
 
-# 8. QWRT 经典性能调优：iperf3 测速绑定 Core 3、wget 证书防抖、dnsmasq 降噪
-sed -i '/iperf3=/d' /etc/profile 2>/dev/null
-echo "alias iperf3='iperf3 -A 3'" >> /etc/profile
+# 8. QWRT 经典性能调优：wget 证书防抖、dnsmasq 降噪
 echo 'hsts=0' > /root/.wgetrc
 sed -i '/log-facility/d' /etc/dnsmasq.conf 2>/dev/null
 echo "log-facility=/dev/null" >> /etc/dnsmasq.conf
@@ -213,8 +201,7 @@ commit cpufreq
 UCIEOF
 fi
 
-/etc/init.d/samba4 disable 2>/dev/null || true
-/etc/init.d/wsdd2 disable 2>/dev/null || true
+# (samba4 / wsdd2 已从精简版移除)
 
 # 11. SSDP/WSD 组播免连接跟踪 (NOTRACK)，按幂等判断写入避免覆盖用户手动修改
 if [ -z "$(uci -q get firewall.upnp_ssdp_notrack)" ]; then
