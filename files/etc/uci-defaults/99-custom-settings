@@ -293,10 +293,4 @@ if [ -f /etc/config/wireless ]; then
     [ "$WIRELESS_CHANGED" = "1" ] && uci -q commit wireless
 fi
 
-# 17. 启用硬件组播 GEM 智能门控（监听 br-iptv / pon0.45 / pon0.50 IGMP 加组，空闲 5 秒自动关闭以阻断邻居垃圾组播）
-if [ -f /etc/init.d/mcast-gem-auto ]; then
-    chmod 0755 /etc/init.d/mcast-gem-auto /usr/libexec/mcast-gem-auto.sh 2>/dev/null || true
-    /etc/init.d/mcast-gem-auto enable 2>/dev/null || true
-fi
-
 exit 0
